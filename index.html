@@ -445,7 +445,7 @@ const head = title => `<div class="sheet-head"><h2>${title}</h2><button class="b
 
 function foodLine(f){
   return `<div class="list-item" data-food="${f.id}">
-    <div><div>${esc(f.name)}${f.source==='off'?'<span class="tag">OFF</span>':''}${f.source==='recipe'?'<span class="tag" style="color:var(--brand);border-color:var(--brand)">Recept</span>':''}</div>
+    <div><div>${esc(f.name)}${f.source==='off'?'<span class="tag">OFF</span>':''}${f.source==='recipe'?'<span class="tag" style="color:var(--brand);border-color:var(--brand)">Recept</span>':''}${f.source==='restaurant'&&/odhad/i.test(f.brand||'')?'<span class="tag" style="color:var(--warn);border-color:var(--warn)">Odhad</span>':''}</div>
     <div class="small muted">${f.brand?esc(f.brand)+' · ':''}B ${fmtNum(f.protein)} · S ${fmtNum(f.carbs)} · T ${fmtNum(f.fat)} / 100 ${U(f)}</div></div>
     <div class="k" style="white-space:nowrap">${r0(f.kcal)} kcal</div></div>`;
 }
@@ -1042,6 +1042,7 @@ function openFoodForm(f, then){
   const m=openModal(`${head(isEdit?'Upravit potravinu':'Nová potravina')}
     ${f.source==='off'?'<p class="small muted" style="margin-top:0">Data z Open Food Facts. Zkontroluj je podle obalu.</p>':''}
     ${f.source==='photo'&&!isEdit?'<p class="small" style="margin-top:0;color:var(--warn)">Hodnoty přečtené kamerou. Porovnej je s obalem, hlavně desetinné čárky.</p>':''}
+    ${f.source==='restaurant'?(/odhad/i.test(f.brand||'')?'<p class="small" style="margin-top:0;color:var(--warn)">Orientační odhad průměrné restaurační porce. Skutečnost se může lišit klidně o 20–30 %.</p>':'<p class="small muted" style="margin-top:0">Oficiální údaje řetězce. Menu se mění, hodnoty platí k listopadu 2026.</p>'):''}
     ${f.source==='base'?'<p class="small muted" style="margin-top:0">Základní potravina s průměrnými hodnotami. U konkrétního výrobku se údaje na obalu můžou lišit.</p>':''}
     <label class="f"><span>Název *</span><input type="text" id="f_name" value="${v('name')}" required></label>
     <div class="grid2">
