@@ -105,6 +105,10 @@ nav.tabs button.fab svg{width:26px;height:26px}
 .repeat-card{border:1px solid var(--brand);background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px}
 .fav{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:var(--card2);border:1px solid var(--line2);margin-bottom:8px}
 .fav .add{width:44px;height:36px;border-radius:10px;border:1px solid var(--brand);background:none;color:var(--brand);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.fav-folder{width:100%;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--card2);border:1px solid var(--line2);color:var(--ink);font:inherit;font-size:15px;cursor:pointer;margin:12px 0 4px;text-align:left}
+.fav-folder .chev{margin-left:auto;color:var(--muted);transition:transform .2s}
+.fav-folder.open .chev{transform:rotate(90deg)}
+.fav-folder .cnt{color:var(--muted);font-size:13px}
 .label-caps{font-size:12px;letter-spacing:2px;color:var(--muted);margin:14px 4px 8px}
 .meal-pick{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding-bottom:2px}
 .meal-pick button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:20px;padding:7px 12px;font-size:14px;cursor:pointer}
@@ -460,12 +464,13 @@ function searchFoods(q){
 }
 
 // Přidat jídlo: zopakovat ze včerejška, oblíbená jídla, vyhledání potraviny
+let FAV_OPEN=false; // stav složky oblíbených během relace
 async function openAddFood(meal, keepQ=''){
   const m=openModal(`<div class="sheet-head"><div><div class="small muted" style="letter-spacing:2px">PŘIDAT DO</div><h2>${mealLabel(meal)}</h2></div><button class="icon-btn" data-close aria-label="Zavřít"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="meal-pick">${MEALS.map(([k,l])=>`<button data-meal="${k}" class="${k===meal?'on':''}">${l}</button>`).join('')}</div>
     <div id="repeatBox"></div>
     <div id="favBox"></div>
-    <div class="label-caps">${S.favorites.length?'NEBO JEDNOTLIVĚ':'POTRAVINY'}</div>
+    <div class="label-caps">POTRAVINY</div>
     <input type="search" id="q" placeholder="Hledat potravinu…" autocomplete="off" value="${esc(keepQ)}" style="margin-bottom:10px">
     <div class="grid2" style="gap:10px;margin-bottom:10px">
       <button class="btn secondary" id="scanBtn" style="display:flex;align-items:center;justify-content:center;gap:8px"><span style="width:20px;height:20px;display:flex">${IC.bars}</span>Skenovat kód</button>
@@ -487,18 +492,25 @@ async function openAddFood(meal, keepQ=''){
   $('#scanBtn',m).onclick=()=>startScan(m, code=>handleBarcode(code, back));
   $('#photoBtn',m).onclick=()=>openWizard({}, back);
 
-  // oblíbená jídla
+  // oblíbená jídla – sbalitelná složka (ve výchozím stavu zavřená)
   if(S.favorites.length){
-    $('#favBox',m).innerHTML=`<div class="row between"><div class="label-caps">OBLÍBENÁ JÍDLA</div><button class="btn ghost small" id="favManage">Upravit</button></div>`
-      + S.favorites.map(f=>{ const t=sums(f.items); return `<div class="fav">
+    const box=$('#favBox',m);
+    const drawFav=()=>{
+      box.innerHTML=`<button class="fav-folder${FAV_OPEN?' open':''}" id="favToggle" aria-expanded="${FAV_OPEN}">
+        <span style="color:var(--brand)">★</span><span style="font-weight:600">Oblíbená jídla</span><span class="cnt">(${S.favorites.length})</span><span class="chev">›</span></button>`
+      + (FAV_OPEN ? `<div style="margin-top:8px">` + S.favorites.map(f=>{ const t=sums(f.items); return `<div class="fav">
         <div style="flex:1;min-width:0"><div style="font-weight:600">${esc(f.name)}</div>
           <div class="small muted" style="padding:2px 0 4px">${f.items.map(i=>esc(i.food_name)+' '+fmtNum(i.grams)+' '+U(i)).join(' · ')}</div>${macLine(t.protein,t.carbs,t.fat)}</div>
-        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">${kc(t.kcal)}<button class="add" data-favadd="${f.id}" aria-label="Přidat ${esc(f.name)}">${IC.plus}</button></div></div>`; }).join('');
-    m.querySelectorAll('[data-favadd]').forEach(b=>b.onclick=async()=>{
-      const f=S.favorites.find(x=>String(x.id)===b.dataset.favadd);
-      b.disabled=true; await insertItems(f.items, meal); toast(`${f.name} přidáno do: ${mealLabel(meal)}`);
-    });
-    $('#favManage',m).onclick=()=>openManageFavorites(meal);
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">${kc(t.kcal)}<button class="add" data-favadd="${f.id}" aria-label="Přidat ${esc(f.name)}">${IC.plus}</button></div></div>`; }).join('')
+        + `<button class="btn ghost small block" id="favManage" style="margin-bottom:4px">Upravit oblíbená jídla</button></div>` : '');
+      $('#favToggle',m).onclick=()=>{ FAV_OPEN=!FAV_OPEN; drawFav(); };
+      box.querySelectorAll('[data-favadd]').forEach(b=>b.onclick=async()=>{
+        const f=S.favorites.find(x=>String(x.id)===b.dataset.favadd);
+        b.disabled=true; await insertItems(f.items, meal); toast(`${f.name} přidáno do: ${mealLabel(meal)}`);
+      });
+      const mg=$('#favManage',m); if(mg) mg.onclick=()=>openManageFavorites(meal);
+    };
+    drawFav();
   }
 
   // zopakovat ze včerejška (jen když včera v tomhle jídle něco bylo)
