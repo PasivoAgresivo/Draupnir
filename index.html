@@ -1190,6 +1190,11 @@ function drawRecipe(){
 function openIngredientPicker(q=''){
   const m=openModal(`<div class="sheet-head"><h2>Přidat surovinu</h2><button class="btn ghost" id="pBack">Zpět</button></div>
     <input type="search" id="pq" placeholder="Hledat potravinu…" autocomplete="off" value="${esc(q)}" style="margin-bottom:10px">
+    <div class="grid2" style="gap:10px;margin-bottom:10px">
+      <button class="btn secondary" id="pScan" style="display:flex;align-items:center;justify-content:center;gap:8px"><span style="width:20px;height:20px;display:flex">${IC.bars}</span>Skenovat kód</button>
+      <button class="btn secondary" id="pPhoto" style="display:flex;align-items:center;justify-content:center;gap:8px"><span style="width:20px;height:20px;display:flex">${IC.cam}</span>Z obalu</button>
+    </div>
+    <div id="scanArea" class="hidden" style="margin-bottom:10px"><div id="reader"></div></div>
     <div class="card" style="padding:4px 14px"><div id="pres"></div></div>
     <button class="btn ghost block" id="pNew">+ Nová potravina</button>`);
   const pq=$('#pq',m);
@@ -1199,8 +1204,11 @@ function openIngredientPicker(q=''){
     m.querySelectorAll('[data-food]').forEach(r=>r.onclick=()=>openIngredientAmount(S.foods.find(f=>String(f.id)===r.dataset.food)));
   };
   pq.oninput=draw; draw(); pq.focus();
-  $('#pBack',m).onclick=drawRecipe;
-  $('#pNew',m).onclick=()=>chooseNewFood({ name:pq.value.trim() }, f=>openIngredientAmount(f));
+  const toAmount=f=>openIngredientAmount(f);
+  $('#pBack',m).onclick=async()=>{ await stopScanner(); drawRecipe(); };
+  $('#pNew',m).onclick=async()=>{ await stopScanner(); chooseNewFood({ name:pq.value.trim() }, toAmount); };
+  $('#pScan',m).onclick=()=>startScan(m, code=>handleBarcode(code, toAmount));
+  $('#pPhoto',m).onclick=async()=>{ await stopScanner(); openWizard({}, toAmount); };
 }
 function openIngredientAmount(food){
   const u=U(food), quick=u==='ml'?[50,100,200,250,500]:[10,50,100,250,500];
